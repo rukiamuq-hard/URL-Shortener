@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+const liveTimeLink = 21600
+
 type Service struct {
 	pdb Repository
 	sc  *shortcode.Shortcode
@@ -32,7 +34,7 @@ func (s *Service) CreateLink(ctx context.Context, l *Link) (*Link, error) {
 		return nil, ErrInvalidInput
 	}
 
-	if l.Duration < 0 {
+	if l.Duration < 0 || l.Duration > liveTimeLink {
 		return nil, ErrInvalidInput
 	} else if l.Duration > 0 {
 		t := time.Now().Add(time.Duration(l.Duration) * time.Second)
@@ -126,7 +128,7 @@ func (s *Service) Update(ctx context.Context, l *PatchLink) (int64, error) {
 		}
 	}
 
-	if l.Duration < 0 {
+	if l.Duration < 0 || l.Duration > liveTimeLink {
 		return 0, ErrInvalidInput
 	} else if l.Duration > 0 {
 		t := time.Now().Add(time.Duration(l.Duration) * time.Second)

@@ -8,8 +8,6 @@ import (
 	"net/http"
 )
 
-const liveTimeLink = 21600
-
 type Handler struct {
 	svc *Service
 }
@@ -50,10 +48,6 @@ func (h *Handler) CreateLink(c *echo.Context) error {
 
 	if hook.Orig_url == nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error("Incorrect POST request"))
-	}
-
-	if hook.Duration > liveTimeLink {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error("Out of duration range"))
 	}
 
 	monet := false
@@ -118,10 +112,6 @@ func (h *Handler) Update(c *echo.Context) error {
 
 	if err := c.Bind(&hook); err != nil {
 		return c.JSON(http.StatusBadRequest, httpresponse.Error("Incorrect PATCH request"))
-	}
-
-	if hook.Duration > liveTimeLink {
-		return c.JSON(http.StatusBadRequest, httpresponse.Error("Out of duration range"))
 	}
 
 	code := c.Param("code")
