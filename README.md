@@ -48,85 +48,22 @@ URL Shortener is a Go-based backend service for shortening long URLs with fast r
 
 ```text
 url-shortener/
-+-- cmd/                                                  # Application entrypoints
-|   +-- api/                                               # API server code
-|   |   L-- main.go                                        # Starts the Echo HTTP API
-|   L-- worker/                                            # Background worker code
-|       L-- main.go                                        # Starts click consumer and async processing
-|
-+-- internal/                                              # Core business logic
-|   +-- link/                                              # Link management slice
-|   |   +-- handler.go                                     # HTTP handlers for link CRUD and redirect
-|   |   +-- service.go                                     # Link creation, validation, and lookup logic
-|   |   +-- repository.go                                  # Access layer for link persistence
-|   |   +-- model.go                                       # Link model and request/response DTOs
-|   |   L-- cache.go                                       # Redis cache-aside implementation
-|   |
-|   +-- analytics/                                         # Click analytics slice
-|   |   +-- consumer.go                                    # Redis stream consumer to process click events
-|   |   +-- producer.go                                    # Producer for click events
-|   |   +-- service.go                                     # Aggregation and enrichment logic
-|   |   +-- repository.go                                  # Analytics persistence layer
-|   |   L-- model.go                                       # Analytics models and aggregated stats
-|   |
-|   +-- monetization/                                      # Ad layer for per-link monetization
-|   |   +-- provider.go                                    # AdProvider abstraction interface
-|   |   +-- adsense.go                                     # Concrete ad provider or stub implementation
-|   |   +-- service.go                                     # Logic for showing and tracking interstitial ads
-|   |   L-- model.go                                       # Monetization data model
-|   |
-|   +-- ratelimit/                                         # Abuse protection layer
-|   |   L-- limiter.go                                     # Token bucket and Redis-backed rate limiting
-|   |
-|   L-- platform/                                          # Shared infrastructure components
-|       +-- postgres/                                      # PostgreSQL setup and migrations
-|       |   +-- db.go                                      # Database connection and wiring
-|       |   L-- migrations/                                # Schema migration files
-|       |       +-- 0001_init.up.sql                       # Initial DB schema
-|       |       L-- 0001_init.down.sql                     # Rollback schema
-|       +-- redis/                                        # Redis integration
-|       |   L-- client.go                                 # Redis client configuration
-|       +-- config/                                       # Application configuration
-|       |   L-- config.go                                  # Environment-based config loader
-|       +-- logger/                                       # Structured logging
-|       |   L-- logger.go                                  # Logger initialization
-|       L-- metrics/                                       # Prometheus instrumentation
-|           L-- prometheus.go                              # Metrics registration and setup
-|
-+-- pkg/                                                  # Reusable packages
-|   +-- shortcode/                                         # Short code generation
-|   |   L-- generator.go                                   # Encodes and validates short aliases/codes
-|   +-- httpresponse/                                      # Shared API helpers
-|       L-- response.go                                    # Common response formatting utilities
-|
-+-- web/                                                  # Web assets
-|   L-- templates/                                         # Template directory
-|       L-- interstitial.html                              # HTML ad page with countdown and redirect
-|
-+-- test/                                                 # Test suite
-|   +-- integration/                                       # Integration tests
-|   |   +-- link_test.go                                   # Link lifecycle and redirect tests
-|   |   +-- analytics_test.go                              # Analytics pipeline tests
-|   |   L-- monetization_test.go                           # Monetization and interstitial tests
-|   L-- mocks/                                             # Mock implementations used in tests
-|
-+-- deploy/                                               # Deployment and runtime config
-|   +-- docker-compose.yml                                 # Local infrastructure orchestration
-|   +-- Dockerfile.api                                     # API container image
-|   +-- Dockerfile.worker                                  # Worker container image
-|   L-- prometheus.yml                                     # Prometheus scrape configuration
-|
-+-- docs/                                                 # Documentation
-|   L-- openapi.yaml                                       # API contract definition
-|
-+-- .github/workflows/ci.yml                              # CI pipeline
-+-- go.mod                                               # Go module definition
-+-- go.sum                                               # Dependency checksums
-+-- Makefile                                             # Development commands
-+-- README.md                                            # Project documentation
-+-- .env.example                                         # Example environment variables
-+-- .gitignore                                           # Git ignore rules
-L-- LICENSE                                              # License metadata, if enabled
+├── cmd/
+│   └── api/
+├── deploy/
+├── internal/
+│   ├── analytics/
+│   ├── app/
+│   ├── auth/
+│   ├── link/
+│   ├── monetization/
+│   └── platform/
+│       ├── config/
+│       └── postgres/
+│           └── migration/
+└── pkg/
+    ├── httpresponse/
+    └── shortcode/
 ```
 
 ## Get Started
@@ -138,9 +75,7 @@ git clone https://github.com/rukiamuq-hard/URL-Shortener.git
 cd URL-Shortener
 ```
 
-2. Configure environment variables.
-
-Create a `.env` file or copy the example configuration (`.env.example`):
+2. Configure environment variables by creating a `.env` file or copying the example configuration:
 
 ```bash
 cp .env.example .env
@@ -161,7 +96,7 @@ PostgresDSN=postgres://postgres:postgres@localhost:5432/url_shortener?sslmode=di
 RedisAddr=localhost:6379
 ```
 
-3. Start required infrastructure and run database migrations using the `deploy` Makefile:
+3. Start the required infrastructure and run database migrations using the `deploy` Makefile:
 
 ```bash
 cd deploy
@@ -170,6 +105,7 @@ make migrate-up
 ```
 
 Other available commands in `deploy/`:
+
 ```bash
 cd deploy
 make migrate-status   # Check migration status
@@ -178,13 +114,13 @@ make restart          # Restart docker containers
 make down             # Stop docker containers
 ```
 
-4. Run the API service.
+4. Run the API service:
 
 ```bash
 go run ./cmd/api
 ```
 
-5. Run the background worker.
+5. Run the background worker:
 
 ```bash
 go run ./cmd/worker
