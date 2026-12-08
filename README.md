@@ -1,176 +1,105 @@
-<h1 align="center">
-  <img src="https://img.shields.io/badge/Go-1.22%2B-00ADD8?logo=go&logoColor=white" alt="Go 1.22+" />
-  <br />
-  URL Shortener
-  <br />
-  <img src="https://img.shields.io/badge/Echo-v4%2Fv5-7A8CFF" alt="Echo" />
-  <img src="https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Redis-7-FF4438?logo=redis&logoColor=white" alt="Redis" />
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white" alt="Docker Compose" />
-  <img src="https://img.shields.io/badge/Prometheus-Metrics-E6522C?logo=prometheus&logoColor=white" alt="Prometheus" />
-  <img src="https://img.shields.io/badge/Status-Portfolio%20Project-2EA043" alt="Portfolio project" />
-</h1>
+# URL Shortener
 
-## The Idea
+A small Go HTTP service for creating and redirecting short links. The README describes the functionality present in the repository today; planned features are listed separately below.
 
-URL Shortener is a Go-based backend service for shortening long URLs with fast redirects, asynchronous click analytics, Redis-backed caching, and optional per-link monetization via interstitial advertising. It addresses the need for compact, trackable links while keeping redirect latency low and demonstrating production-oriented backend patterns in a clean, portfolio-friendly architecture.
+## Implemented
 
-## Features
+- Create a short link with a generated 7-character code.
+- Validate destination URLs (only `http` and `https` URLs with a host are accepted).
+- Store links in PostgreSQL and retrieve them by code.
+- Redirect to a saved destination and return link details.
+- Optionally set an expiration duration from 1 second to 6 hours; a background cleanup task periodically removes expired rows.
+- Update a link's destination, expiration, or monetization flag, and delete a link. These two routes are protected by JWT middleware.
+- Unit tests for link-service behavior using a mock repository.
 
-| Feature | Status |
-| --- | --- |
-| Short link creation with custom alias and TTL | ✅ |
-| Redirect flow with optional interstitial ad page | ✅ |
-| Redis cache-aside for low-latency redirects | ✅ |
-| Asynchronous click processing through Redis Streams | ✅ |
-| Aggregated analytics by country, referrer, device, and day | ✅ |
-| Per-link monetization toggle with ad impression tracking | ✅ |
-| Rate limiting by IP and API key | ✅ |
-| Graceful shutdown for API and worker services | ✅ |
-| Prometheus metrics for throughput, latency, and cache hit rate | ✅ |
-| Integration testing with testcontainers-go | ✅ |
-| Docker Compose and CI/CD-ready deployment setup | ✅ |
+## Not implemented yet
+
+The repository currently has no Redis integration, click analytics, worker process, interstitial/ad flow, rate limiter, or Prometheus metrics. Custom aliases are not supported: the create handler generates the code itself. The `internal/auth` package has no registered auth routes or token-issuing flow, so this service does not provide a way to obtain JWTs for the protected update/delete endpoints. There is also no executable at `cmd/worker`.
 
 ## Stack
 
-- Language: Go 1.22+
-- Web framework: Echo
-- Database: PostgreSQL 15
-- Cache / queue: Redis 7
-- Metrics: Prometheus
-- Infrastructure: Docker Compose
-- Testing: Go test, testcontainers-go
-- CI/CD: GitHub Actions
-- Linting: golangci-lint
-- Local tooling: Makefile
+- Go version declared by `go.mod`: 1.26.3
+- HTTP: Echo v5
+- Persistence: PostgreSQL via `database/sql` and pgx
+- Tests: Go `testing` and `go.uber.org/mock`
 
-## Structure
+## Repository structure
 
 ```text
-url-shortener/
-├── cmd/
-│   └── api/
-├── deploy/
-├── internal/
-│   ├── analytics/
-│   ├── app/
-│   ├── auth/
-│   ├── link/
-│   ├── monetization/
-│   └── platform/
-│       ├── config/
-│       └── postgres/
-│           └── migration/
-└── pkg/
-    ├── httpresponse/
-    └── shortcode/
+.
+├── cmd/api
+├── deploy
+├── internal
+│   ├── analytics
+│   ├── app
+│   ├── auth
+│   ├── link
+│   └── platform
+│       ├── config
+│       └── postgres
+│           └── migration
+└── pkg
+    ├── httpresponse
+    └── shortcode
 ```
 
-## Get Started
+## Run locally
 
-1. Clone the repository.
+You need Go 1.26.3 and a PostgreSQL instance. Set the environment variables read by the application; `godotenv/autoload` loads a `.env` file from the working directory when present:
 
-```bash
-git clone https://github.com/rukiamuq-hard/URL-Shortener.git
-cd URL-Shortener
-```
-
-2. Configure environment variables by creating a `.env` file or copying the example configuration:
-
-```bash
-cp .env.example .env
-```
-
-Example (`.env`):
-
-```env
-# PostgreSQL Settings (used by Docker Compose and Go app)
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_DB=url_shortener
-POSTGRES_PORT=5432
-
-# Application Settings (for Go app)
+```dotenv
 HTTPAddr=:8080
 PostgresDSN=postgres://postgres:postgres@localhost:5432/url_shortener?sslmode=disable
-RedisAddr=localhost:6379
+JWTSecret=replace-with-a-local-secret
 ```
 
-3. Start the required infrastructure and run database migrations using the `deploy` Makefile:
+Create the database, then apply the SQL migrations in `internal/platform/postgres/migration` with [goose](https://github.com/pressly/goose). **Note:** the current `002_init_users.sql` migration contains a trailing comma in the `CREATE TABLE` definition and is invalid PostgreSQL SQL; applying all migrations will fail until that migration is corrected. The user table is not currently used by the API.
 
-```bash
-cd deploy
-make up
-make migrate-up
-```
-
-Other available commands in `deploy/`:
-
-```bash
-cd deploy
-make migrate-status   # Check migration status
-make migrate-down     # Rollback migration
-make restart          # Restart docker containers
-make down             # Stop docker containers
-```
-
-4. Run the API service:
+Start the API from the repository root:
 
 ```bash
 go run ./cmd/api
 ```
 
-5. Run the background worker:
+The API connects to PostgreSQL on startup and listens on `HTTPAddr`. The configured `deploy/docker-compose.yml` currently expects `cmd/api/.env`; provide that file if you use the compose setup.
 
-```bash
-go run ./cmd/worker
-```
+## HTTP endpoints
 
-## Usage
+### Create a link
 
-Create a short link:
+`POST /links` (no authentication)
 
 ```bash
 curl -X POST http://localhost:8080/links \
-  -H "Content-Type: application/json" \
-  -d '{
-    "original_url": "https://example.com/very/long/path",
-    "alias": "demo",
-    "ttl": 86400,
-    "monetization_enabled": false
-  }'
+  -H 'Content-Type: application/json' \
+  -d '{"original_url":"https://example.com/a/long/path","duration":3600}'
 ```
 
-Redirect to the target URL:
+`duration` is optional and is measured in seconds. The API returns the generated code and expiration time.
+
+### Redirect and retrieve details
+
+Both endpoints are public:
 
 ```bash
-curl -I http://localhost:8080/demo
+curl -i http://localhost:8080/Ab3xYz9
+curl http://localhost:8080/links/Ab3xYz9
 ```
 
-Get link details:
+### Update or delete a link
+
+`PATCH /links/:code` and `DELETE /links/:code` require a JWT validated with the configured `JWTSecret`. No token-issuing endpoint is implemented in this repository.
 
 ```bash
-curl http://localhost:8080/links/demo
+curl -X PATCH http://localhost:8080/links/Ab3xYz9 \
+  -H 'Authorization: Bearer <JWT>' \
+  -H 'Content-Type: application/json' \
+  -d '{"original_url":"https://example.org/updated"}'
+
+curl -X DELETE http://localhost:8080/links/Ab3xYz9 \
+  -H 'Authorization: Bearer <JWT>'
 ```
 
-Update the monetization flag:
+## CI
 
-```bash
-curl -X PATCH http://localhost:8080/links/demo \
-  -H "Content-Type: application/json" \
-  -d '{"monetization_enabled": true}'
-```
-
-View aggregated stats:
-
-```bash
-curl http://localhost:8080/links/demo/stats
-```
-
-Retrieve Prometheus metrics:
-
-```bash
-curl http://localhost:8080/metrics
-```
-
-If a link has `monetization_enabled=true`, the service serves an interstitial HTML page with a countdown and redirect flow before sending the user to the original URL. Click events are produced asynchronously so the redirect response remains fast and non-blocking.
+GitHub Actions runs on pushes and pull requests targeting `main` (and can be started manually). The workflow uses the Go version from `go.mod`, runs `go test ./...`, and builds all packages with `go build ./...`. It does not currently run database-backed tests or apply migrations.
