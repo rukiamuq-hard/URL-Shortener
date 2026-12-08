@@ -1,3 +1,13 @@
+<p align="center">
+  <img src="https://img.shields.io/badge/Go-1.26.3-00ADD8?logo=go&logoColor=white" alt="Go 1.26.3" />
+  <img src="https://img.shields.io/badge/Echo-v5-7A8CFF" alt="Echo v5" />
+  <img src="https://img.shields.io/badge/PostgreSQL-15-336791?logo=postgresql&logoColor=white" alt="PostgreSQL 15" />
+  <img src="https://img.shields.io/github/languages/top/rukiamuq-hard/URL-Shortener?color=00ADD8" alt="Top language" />
+  <img src="https://img.shields.io/github/stars/rukiamuq-hard/URL-Shortener?style=social" alt="GitHub stars" />
+  <img src="https://img.shields.io/github/issues/rukiamuq-hard/URL-Shortener" alt="GitHub issues" />
+  <img src="https://img.shields.io/github/last-commit/rukiamuq-hard/URL-Shortener" alt="Last commit" />
+</p>
+
 # URL Shortener
 
 A small Go HTTP service for creating and redirecting short links. The README describes the functionality present in the repository today; planned features are listed separately below.
