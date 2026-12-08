@@ -9,6 +9,8 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
+//go:generate mockgen -source=repository.go -destination=mock_repository_test.go -package=link
+
 type Repository interface {
 	CreateLink(ctx context.Context, l *Link) error
 	GetByCode(ctx context.Context, code string) (*Link, error)

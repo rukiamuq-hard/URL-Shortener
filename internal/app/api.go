@@ -9,8 +9,11 @@ import (
 	"URLS/internal/platform/postgres"
 	"URLS/pkg/shortcode"
 	"context"
+
 	"time"
 
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/labstack/echo-jwt/v5"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 )
@@ -24,6 +27,12 @@ type APIApp struct {
 func NewApi(cfg *config.Config, pg *postgres.Postgres) *APIApp {
 	e := echo.New()
 	e.Use(middleware.Recover())
+	auth := echojwt.WithConfig(echojwt.Config{
+		SigningKey: []byte(cfg.JWTSecret),
+		NewClaimsFunc: func(c *echo.Context) jwt.Claims {
+			return &jwt.RegisteredClaims{}
+		},
+	})
 
 	//adServ := monetization.NewMonetization()
 	linkRepo := link.NewPostgresRepository(pg.DB)
@@ -31,7 +40,8 @@ func NewApi(cfg *config.Config, pg *postgres.Postgres) *APIApp {
 	linkService := link.NewService(linkRepo, pkgSc)
 	linkHandler := link.NewHandler(linkService)
 
-	linkHandler.Register(e)
+	linkHandler.Register(e, auth)
+
 	return &APIApp{
 		echo:    e,
 		cfg:     cfg,

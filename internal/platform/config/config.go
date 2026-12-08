@@ -9,6 +9,7 @@ type Config struct {
 	HTTPAddr    string
 	PostgresDSN string
 	RedisAddr   string
+	JWTSecret   string
 }
 
 func Load() *Config {
@@ -16,5 +17,6 @@ func Load() *Config {
 		HTTPAddr:    os.Getenv("HTTPAddr"),
 		PostgresDSN: os.Getenv("PostgresDSN"),
 		RedisAddr:   os.Getenv("RedisAddr"),
+		JWTSecret:   os.Getenv("JWTSecret"),
 	}
 }

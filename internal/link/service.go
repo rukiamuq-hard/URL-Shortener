@@ -30,7 +30,7 @@ func (s *Service) CreateLink(ctx context.Context, l *Link) (*Link, error) {
 	var err error
 
 	u, err := url.Parse(l.Orig_url)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 		return nil, ErrInvalidInput
 	}
 

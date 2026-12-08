@@ -16,12 +16,12 @@ func NewHandler(svc *Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-func (h *Handler) Register(e *echo.Echo) {
+func (h *Handler) Register(e *echo.Echo, auth echo.MiddlewareFunc) {
 	e.POST("/links", h.CreateLink)
 	e.GET("/:code", h.Redirect)
 	e.GET("/links/:code", h.GetCreatedLink)
-	e.PATCH("/links/:code", h.Update)  // update
-	e.DELETE("/links/:code", h.Delete) // delete
+	e.PATCH("/links/:code", h.Update, auth)  // update
+	e.DELETE("/links/:code", h.Delete, auth) // delete
 }
 
 func (h *Handler) fail(c *echo.Context, err error) error { // for processing errors
