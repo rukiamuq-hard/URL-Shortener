@@ -34,6 +34,7 @@ URL Shortener is a Go HTTP service for creating short links, storing them in Pos
 | Prometheus metrics | ❌ |
 | Integration tests with testcontainers-go | ❌ (service unit tests use a mock repository) |
 | GitHub Actions CI pipeline | ✅ |
+=======
 
 ## Stack
 
@@ -137,4 +138,8 @@ Run the current Go test suite from the repository root:
 go test ./...
 ```
 
+<<<<<<< HEAD
 The link service has unit tests using a mock repository. The repository also includes a configured GitHub Actions CI pipeline (`.github/workflows/pipeline.yml`).
+=======
+The link service has unit tests using a mock repository. The repository does not currently contain integration tests or a configured CI workflow.
+>>>>>>> d0ada72a89e317d71c3e11f1eb7f5ba14672dd13
