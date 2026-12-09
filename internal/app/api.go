@@ -1,7 +1,9 @@
 package app
 
 import (
+	"URLS/internal/auth"
 	"URLS/internal/link"
+
 	"sync"
 
 	//"URLS/internal/monetization"
@@ -12,8 +14,6 @@ import (
 
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/labstack/echo-jwt/v5"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 )
@@ -27,20 +27,24 @@ type APIApp struct {
 func NewApi(cfg *config.Config, pg *postgres.Postgres) *APIApp {
 	e := echo.New()
 	e.Use(middleware.Recover())
-	auth := echojwt.WithConfig(echojwt.Config{
-		SigningKey: []byte(cfg.JWTSecret),
-		NewClaimsFunc: func(c *echo.Context) jwt.Claims {
-			return &jwt.RegisteredClaims{}
-		},
-	})
+
+	publicLink := e.Group("")
+	protectedLink := e.Group("", auth.NewJWT(cfg.JWTSecret))
 
 	//adServ := monetization.NewMonetization()
-	linkRepo := link.NewPostgresRepository(pg.DB)
 	pkgSc := shortcode.NewShortcode()
+
+	linkRepo := link.NewPostgresRepository(pg.DB)
 	linkService := link.NewService(linkRepo, pkgSc)
 	linkHandler := link.NewHandler(linkService)
 
-	linkHandler.Register(e, auth)
+	linkHandler.RegisterRoutes(publicLink, protectedLink)
+
+	authRepo := auth.NewPostgresRepository(pg.DB)
+	authService := auth.NewService(authRepo)
+	authHandler := auth.NewHandler(authService)
+
+	authHandler.RegisterRoutes(publicLink)
 
 	return &APIApp{
 		echo:    e,
