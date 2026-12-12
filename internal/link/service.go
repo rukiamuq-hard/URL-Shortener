@@ -109,11 +109,11 @@ func (s *Service) Cleaner(ctx context.Context, every time.Duration) {
 
 }
 
-func (s *Service) Delete(ctx context.Context, code string) (int64, error) {
+func (s *Service) Delete(ctx context.Context, l *Link) (int64, error) {
 	sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	result, err := s.pdb.DeleteLinks(sctx, code)
+	result, err := s.pdb.DeleteLinks(sctx, l)
 	return result, err
 }
 

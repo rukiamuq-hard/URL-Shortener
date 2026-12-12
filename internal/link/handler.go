@@ -1,6 +1,7 @@
 package link
 
 import (
+	"URLS/internal/platform/jwtauth"
 	"URLS/pkg/httpresponse"
 	"errors"
 	"github.com/labstack/echo/v5"
@@ -56,7 +57,13 @@ func (h *Handler) CreateLink(c *echo.Context) error {
 		monet = *hook.Monet_enabled
 	}
 
+	ownerID, err := jwtauth.OwnerID(c)
+	if err != nil {
+		return c.JSON(http.StatusUnauthorized, httpresponse.Error("Login to create link"))
+	}
+
 	Link := Link{
+		Owner_id:      ownerID,
 		Orig_url:      *hook.Orig_url,
 		Monet_enabled: monet,
 		Duration:      hook.Duration,
@@ -96,7 +103,17 @@ func (h *Handler) GetCreatedLink(c *echo.Context) error {
 func (h *Handler) Delete(c *echo.Context) error {
 	code := c.Param("code")
 
-	result, err := h.svc.Delete(c.Request().Context(), code)
+	ownerID, err := jwtauth.OwnerID(c)
+	if err != nil {
+		return echo.ErrUnauthorized
+	}
+
+	l := Link{
+		Code:     code,
+		Owner_id: ownerID,
+	}
+
+	result, err := h.svc.Delete(c.Request().Context(), &l)
 	if err != nil {
 		return h.fail(c, err)
 	}
@@ -117,8 +134,14 @@ func (h *Handler) Update(c *echo.Context) error {
 
 	code := c.Param("code")
 
+	ownerID, err := jwtauth.OwnerID(c)
+	if err != nil {
+		return echo.ErrUnauthorized
+	}
+
 	PLink := PatchLink{
 		Code:          code,
+		Owner_id:      ownerID,
 		Orig_url:      hook.Orig_url,
 		Monet_enabled: hook.Monet_enabled,
 		Duration:      hook.Duration,

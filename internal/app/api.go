@@ -3,6 +3,7 @@ package app
 import (
 	"URLS/internal/auth"
 	"URLS/internal/link"
+	"URLS/internal/platform/jwtauth"
 
 	"sync"
 
@@ -29,7 +30,7 @@ func NewApi(cfg *config.Config, pg *postgres.Postgres) *APIApp {
 	e.Use(middleware.Recover())
 
 	publicLink := e.Group("")
-	protectedLink := e.Group("", auth.NewJWT(cfg.JWTSecret))
+	protectedLink := e.Group("", jwtauth.NewJWT(cfg.JWTSecret))
 
 	//adServ := monetization.NewMonetization()
 	pkgSc := shortcode.NewShortcode()

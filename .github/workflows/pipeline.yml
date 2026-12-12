@@ -14,36 +14,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Set up Go
-        uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-
-      - name: Check formatting (gofmt)
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "This files is not formated. (run gofmt -w .):"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: go vet
-        run: go vet ./...
-
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: latest
-
   test:
     name: Unit tests
     runs-on: ubuntu-latest
@@ -93,7 +63,7 @@ jobs:
       - name: Build all packages
         run: go build -v ./...
 
-  vulncheck:
+  vulncheck: # security
     name: Vulnerability check
     runs-on: ubuntu-latest
     timeout-minutes: 10

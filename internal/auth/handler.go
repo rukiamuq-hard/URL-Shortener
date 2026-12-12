@@ -1,6 +1,10 @@
 package auth
 
-import "github.com/labstack/echo/v5"
+import (
+	"net/http"
+
+	"github.com/labstack/echo/v5"
+)
 
 type Handler struct {
 	svc *Service
@@ -18,8 +22,12 @@ func (h *Handler) RegisterRoutes(public *echo.Group) {
 }
 
 func (h *Handler) Register(c *echo.Context) error {
-	//return all post bind
-	return nil
+	var u User
+	if ok := c.Bind(&u); ok != nil {
+		return echo.ErrBadRequest
+	}
+
+	return c.JSON(http.StatusCreated, u)
 }
 
 func (h *Handler) Login(c *echo.Context) error {

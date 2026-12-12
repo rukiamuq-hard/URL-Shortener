@@ -15,7 +15,7 @@ type Repository interface {
 	CreateLink(ctx context.Context, l *Link) error
 	GetByCode(ctx context.Context, code string) (*Link, error)
 	DeleteExpired(ctx context.Context) (int64, error)
-	DeleteLinks(ctx context.Context, code string) (int64, error)
+	DeleteLinks(ctx context.Context, l *Link) (int64, error)
 	UpdateLink(ctx context.Context, l *PatchLink) (int64, error)
 }
 
@@ -31,8 +31,8 @@ func NewPostgresRepository(Db *sql.DB) *PostgresRepository {
 
 func (r *PostgresRepository) CreateLink(ctx context.Context, l *Link) error {
 	_, err := r.Db.ExecContext(ctx,
-		`INSERT INTO links(code, original_url, monetization_enabled, expires_at) VALUES($1, $2, $3, $4)`,
-		l.Code, l.Orig_url, l.Monet_enabled, l.Expires_at,
+		`INSERT INTO links(code, owner_id, original_url, monetization_enabled, expires_at) VALUES($1, $2, $3, $4, $5)`,
+		l.Code, l.Owner_id, l.Orig_url, l.Monet_enabled, l.Expires_at,
 	)
 
 	if err != nil {
@@ -68,8 +68,8 @@ func (r *PostgresRepository) DeleteExpired(ctx context.Context) (int64, error) {
 	return res.RowsAffected()
 }
 
-func (r *PostgresRepository) DeleteLinks(ctx context.Context, code string) (int64, error) {
-	resp, err := r.Db.ExecContext(ctx, `DELETE FROM links WHERE code = $1`, code)
+func (r *PostgresRepository) DeleteLinks(ctx context.Context, l *Link) (int64, error) {
+	resp, err := r.Db.ExecContext(ctx, `DELETE FROM links WHERE code = $1 AND owner_id = $2`, l.Code, l.Owner_id)
 	if err != nil {
 		return 0, err
 	}
@@ -78,11 +78,11 @@ func (r *PostgresRepository) DeleteLinks(ctx context.Context, code string) (int6
 
 func (r *PostgresRepository) UpdateLink(ctx context.Context, l *PatchLink) (int64, error) {
 	resp, err := r.Db.ExecContext(ctx,
-		`UPDATE links SET monetization_enabled = COALESCE($2, monetization_enabled),
-		expires_at = COALESCE($3, expires_at),
-		original_url = COALESCE($4, original_url)
-    WHERE code = $1
-		`, l.Code, l.Monet_enabled, l.Expires_at, l.Orig_url)
+		`UPDATE links SET monetization_enabled = COALESCE($3, monetization_enabled),
+		expires_at = COALESCE($4, expires_at),
+		original_url = COALESCE($5, original_url)
+    WHERE code = $1 AND owner_id = $2
+		`, l.Code, l.Owner_id, l.Monet_enabled, l.Expires_at, l.Orig_url)
 	if err != nil {
 		return 0, err
 	}
