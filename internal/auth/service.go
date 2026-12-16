@@ -1,11 +1,12 @@
 package auth
 
 import (
-	"URLS/pkg/httpresponse"
-	"errors"
+	"context"
+	"time"
+
+	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"log/slog"
-	"net/http"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type Service struct {
@@ -18,27 +19,28 @@ func NewService(PDB Repository) *Service {
 	}
 }
 
-func (h *Handler) fail(c *echo.Context, err error) error { // for processing errors
-	switch {
-	case errors.Is(err, ErrInvalidInput):
-		return c.JSON(http.StatusBadRequest, httpresponse.Error("Bad request"))
-	case errors.Is(err, ErrCodeTaken):
-		return c.JSON(http.StatusConflict, httpresponse.Error("Code already taken"))
-	case errors.Is(err, ErrNotFound):
-		return c.JSON(http.StatusNotFound, httpresponse.Error("Not found"))
-	case errors.Is(err, ErrExpired):
-		return c.JSON(http.StatusGone, httpresponse.Error("Link expired"))
-	default:
-		slog.Error("link handler", "err", err)
-		return c.JSON(http.StatusInternalServerError, httpresponse.Error("Server error"))
-	}
-}
-
-func (s *Service) Register(c *echo.Context) error {
+func (s *Service) Register(ctx context.Context, bind *User) error {
 	//reg
+	dbCTX, cancel := context.WithTimeout(ctx, time.Second*5)
+	defer cancel()
 
-	// store to db
-	// jwt
+	ownerID := uuid.New()
+	hashPass, err := bcrypt.GenerateFromPassword([]byte(bind.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return ErrInvalidInput
+	}
+
+	regUser := Auth{
+		Login:    bind.Login,
+		Password: string(hashPass),
+		Owner_id: ownerID,
+	}
+
+	err = s.pdb.Register(dbCTX, &regUser)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
