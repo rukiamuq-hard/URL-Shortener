@@ -1,8 +1,9 @@
 package config
 
 import (
-	_ "github.com/joho/godotenv/autoload"
 	"os"
+
+	_ "github.com/joho/godotenv/autoload"
 )
 
 type Config struct {
@@ -10,6 +11,7 @@ type Config struct {
 	PostgresDSN string
 	RedisAddr   string
 	JWTSecret   string
+	JWTTTL      string
 }
 
 func Load() *Config {
@@ -18,5 +20,6 @@ func Load() *Config {
 		PostgresDSN: os.Getenv("PostgresDSN"),
 		RedisAddr:   os.Getenv("RedisAddr"),
 		JWTSecret:   os.Getenv("JWTSecret"),
+		JWTTTL:      os.Getenv("JWTTTL"),
 	}
 }

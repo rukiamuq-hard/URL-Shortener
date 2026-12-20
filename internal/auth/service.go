@@ -2,24 +2,30 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
-type Service struct {
-	pdb Repository
+type TokenIssuer interface {
+	Issue(subject string) (string, error)
 }
 
-func NewService(PDB Repository) *Service {
+type Service struct {
+	pdb    Repository
+	tokens TokenIssuer
+}
+
+func NewService(PDB Repository, tokens TokenIssuer) *Service {
 	return &Service{
-		pdb: PDB,
+		pdb:    PDB,
+		tokens: tokens,
 	}
 }
 
-func (s *Service) Register(ctx context.Context, bind *User) error {
+func (s *Service) Register(ctx context.Context, bind *BindUser) error {
 	//reg
 	dbCTX, cancel := context.WithTimeout(ctx, time.Second*5)
 	defer cancel()
@@ -44,10 +50,21 @@ func (s *Service) Register(ctx context.Context, bind *User) error {
 	return nil
 }
 
-func (s *Service) Login(c *echo.Context) error {
-	// login
+func (s *Service) Login(ctx context.Context, b *BindUser) (string, error) {
+	dbCtx, cancel := context.WithTimeout(ctx, time.Second*5)
+	defer cancel()
 
-	// check db
-	// jwt
-	return nil
+	pgUser, err := s.pdb.Login(dbCtx, &Auth{Login: b.Login})
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return "", ErrInvalidInput
+		}
+		return "", err
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(pgUser.Password), []byte(b.Password)); err != nil {
+		return "", ErrIncorrectPassword
+	}
+
+	return s.tokens.Issue(pgUser.Owner_id.String())
 }

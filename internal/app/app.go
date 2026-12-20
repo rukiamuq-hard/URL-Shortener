@@ -21,7 +21,10 @@ func NewApp(ctx context.Context) (*App, error) {
 		return nil, err
 	}
 
-	apiApp := NewApi(cfg, pg)
+	apiApp, err := NewApi(cfg, pg)
+	if err != nil {
+		return nil, err
+	}
 
 	return &App{
 		cfg:    cfg,

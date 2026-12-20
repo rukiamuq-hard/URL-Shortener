@@ -9,6 +9,7 @@ import (
 
 type Repository interface {
 	Register(ctx context.Context, user *Auth) error
+	Login(ctx context.Context, user *Auth) (*Auth, error)
 }
 
 type PostgresRepository struct {
@@ -31,4 +32,18 @@ func (PR *PostgresRepository) Register(ctx context.Context, user *Auth) error {
 		}
 	}
 	return err
+}
+
+func (PR *PostgresRepository) Login(ctx context.Context, user *Auth) (*Auth, error) {
+	var u Auth
+	err := PR.Db.QueryRowContext(ctx, `SELECT id, login, password_hash FROM users WHERE login = $1`, user.Login).
+		Scan(&u.Owner_id, &u.Login, &u.Password)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+
+	return &u, nil
 }

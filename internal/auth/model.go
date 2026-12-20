@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type User struct {
+type BindUser struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`
 }

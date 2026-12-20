@@ -25,13 +25,17 @@ type APIApp struct {
 	service *link.Service
 }
 
-func NewApi(cfg *config.Config, pg *postgres.Postgres) *APIApp {
+func NewApi(cfg *config.Config, pg *postgres.Postgres) (*APIApp, error) {
 	e := echo.New()
 	e.Use(middleware.Recover())
 
 	publicLink := e.Group("")
 	protectedLink := e.Group("", jwtauth.NewJWT(cfg.JWTSecret))
 
+	tokenIssuer, err := jwtauth.NewIssuer(cfg.JWTSecret, cfg.JWTTTL)
+	if err != nil {
+		return nil, err
+	}
 	//adServ := monetization.NewMonetization()
 	pkgSc := shortcode.NewShortcode()
 
@@ -42,7 +46,7 @@ func NewApi(cfg *config.Config, pg *postgres.Postgres) *APIApp {
 	linkHandler.RegisterRoutes(publicLink, protectedLink)
 
 	authRepo := auth.NewPostgresRepository(pg.DB)
-	authService := auth.NewService(authRepo)
+	authService := auth.NewService(authRepo, tokenIssuer)
 	authHandler := auth.NewHandler(authService)
 
 	authHandler.RegisterRoutes(publicLink)
@@ -51,7 +55,7 @@ func NewApi(cfg *config.Config, pg *postgres.Postgres) *APIApp {
 		echo:    e,
 		cfg:     cfg,
 		service: linkService,
-	}
+	}, nil
 }
 
 func (a *APIApp) Run(ctx context.Context) error {
