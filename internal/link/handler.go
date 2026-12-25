@@ -18,7 +18,7 @@ func NewHandler(svc *Service) *Handler {
 }
 
 func (h *Handler) RegisterRoutes(public, protected *echo.Group) {
-	public.POST("/links", h.CreateLink)
+	protected.POST("/links", h.CreateLink)
 	public.GET("/:code", h.Redirect)
 	public.GET("/links/:code", h.GetCreatedLink)
 
