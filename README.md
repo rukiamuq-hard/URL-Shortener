@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="https://img.shields.io/badge/Go-1.26.3-00ADD8?logo=go&logoColor=white" alt="Go 1.26.3" />
+  <img src="https://img.shields.io/badge/Go-1.27.5-00ADD8?logo=go&logoColor=white" alt="Go 1.27.5" />
   <br />
   URL Shortener
   <br />
@@ -37,7 +37,7 @@ URL Shortener is a Go HTTP service for creating short links, storing them in Pos
 
 ## Stack
 
-- Language: Go 1.26.3 (as declared in `go.mod`)
+- Language: Go 1.27.5 (as declared in `go.mod`)
 - Web framework: Echo v5
 - Database: PostgreSQL 15
 - PostgreSQL driver: pgx via `database/sql`
@@ -68,7 +68,7 @@ URL Shortener is a Go HTTP service for creating short links, storing them in Pos
 
 ### Requirements
 
-- Go 1.26.3
+- Go 1.27.5
 - PostgreSQL 15
 
 Set the environment variables used by the API (a `.env` file is loaded from the working directory when present):
