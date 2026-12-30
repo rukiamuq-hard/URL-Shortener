@@ -70,18 +70,18 @@ func (mr *MockRepositoryMockRecorder) DeleteExpired(ctx any) *gomock.Call {
 }
 
 // DeleteLinks mocks base method.
-func (m *MockRepository) DeleteLinks(ctx context.Context, code string) (int64, error) {
+func (m *MockRepository) DeleteLinks(ctx context.Context, l *Link) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteLinks", ctx, code)
+	ret := m.ctrl.Call(m, "DeleteLinks", ctx, l)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // DeleteLinks indicates an expected call of DeleteLinks.
-func (mr *MockRepositoryMockRecorder) DeleteLinks(ctx, code any) *gomock.Call {
+func (mr *MockRepositoryMockRecorder) DeleteLinks(ctx, l any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteLinks", reflect.TypeOf((*MockRepository)(nil).DeleteLinks), ctx, code)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteLinks", reflect.TypeOf((*MockRepository)(nil).DeleteLinks), ctx, l)
 }
 
 // GetByCode mocks base method.

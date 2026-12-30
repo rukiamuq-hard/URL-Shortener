@@ -52,7 +52,7 @@ func (h *Handler) Register(c *echo.Context) error {
 		return h.fail(c, err)
 	}
 
-	return c.Redirect(http.StatusCreated, "/login")
+	return c.NoContent(http.StatusCreated)
 }
 
 func (h *Handler) Login(c *echo.Context) error {
@@ -63,7 +63,7 @@ func (h *Handler) Login(c *echo.Context) error {
 
 	token, err := h.svc.Login(c.Request().Context(), &u)
 	if err != nil {
-		h.fail(c, err)
+		return h.fail(c, err)
 	}
 
 	return c.JSON(http.StatusOK, map[string]any{

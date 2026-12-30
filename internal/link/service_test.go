@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
 )
 
-// ---------- помощники ----------
+// ---------- helpers ----------
 
 func newTestService(t *testing.T) (*Service, *MockRepository) {
 	t.Helper()
@@ -18,6 +19,9 @@ func newTestService(t *testing.T) (*Service, *MockRepository) {
 	repo := NewMockRepository(ctrl)
 	return NewService(repo, shortcode.NewShortcode()), repo
 }
+
+// owner: user ID from the token. The service does not interpret it, only forwards it to the repository.
+var owner = uuid.MustParse("11111111-1111-4111-8111-111111111111")
 
 func strPtr(s string) *string { return &s }
 func boolPtr(b bool) *bool    { return &b }
@@ -69,7 +73,7 @@ func TestUpdate_NilURL_OnlyMonetization(t *testing.T) {
 		}).
 		Times(1)
 
-	n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Monet_enabled: boolPtr(true)})
+	n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Monet_enabled: boolPtr(true)})
 	if err != nil || n != 1 {
 		t.Fatalf("got (%d, %v), want (1, nil)", n, err)
 	}
@@ -81,7 +85,7 @@ func TestUpdate_URLValidation(t *testing.T) {
 			svc, repo := newTestService(t)
 			repo.EXPECT().UpdateLink(gomock.Any(), gomock.Any()).Return(int64(1), nil).Times(1)
 
-			if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Orig_url: strPtr(u)}); err != nil {
+			if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Orig_url: strPtr(u)}); err != nil {
 				t.Fatalf("url %q: unexpected error: %v", u, err)
 			}
 		}
@@ -96,7 +100,7 @@ func TestUpdate_URLValidation(t *testing.T) {
 		t.Run("invalid/"+tc.name, func(t *testing.T) {
 			svc, _ := newTestService(t)
 
-			n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Orig_url: strPtr(tc.url)})
+			n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Orig_url: strPtr(tc.url)})
 			if !errors.Is(err, ErrInvalidInput) {
 				t.Fatalf("want ErrInvalidInput, got %v", err)
 			}
@@ -119,7 +123,7 @@ func TestUpdate_Duration(t *testing.T) {
 				return 1, nil
 			})
 
-		if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Duration: 0}); err != nil {
+		if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Duration: 0}); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
@@ -134,7 +138,7 @@ func TestUpdate_Duration(t *testing.T) {
 				return 1, nil
 			})
 
-		if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Duration: 3600}); err != nil {
+		if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Duration: 3600}); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
@@ -143,7 +147,7 @@ func TestUpdate_Duration(t *testing.T) {
 		svc, repo := newTestService(t)
 		repo.EXPECT().UpdateLink(gomock.Any(), gomock.Any()).Return(int64(1), nil).Times(1)
 
-		if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Duration: liveTimeLink}); err != nil {
+		if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Duration: liveTimeLink}); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
@@ -158,7 +162,7 @@ func TestUpdate_Duration(t *testing.T) {
 		t.Run("rejected/"+tc.name, func(t *testing.T) {
 			svc, _ := newTestService(t)
 
-			n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Duration: tc.duration})
+			n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Duration: tc.duration})
 			if !errors.Is(err, ErrInvalidInput) {
 				t.Fatalf("want ErrInvalidInput, got %v", err)
 			}
@@ -186,7 +190,7 @@ func TestUpdate_PassesRepoResultThrough(t *testing.T) {
 			svc, repo := newTestService(t)
 			repo.EXPECT().UpdateLink(gomock.Any(), gomock.Any()).Return(tc.n, tc.err).Times(1)
 
-			n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Monet_enabled: boolPtr(false)})
+			n, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Monet_enabled: boolPtr(false)})
 			if n != tc.wantN {
 				t.Fatalf("n=%d, want %d", n, tc.wantN)
 			}
@@ -208,7 +212,25 @@ func TestUpdate_ContextHasDeadline(t *testing.T) {
 			return 1, nil
 		})
 
-	if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Monet_enabled: boolPtr(true)}); err != nil {
+	if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Monet_enabled: boolPtr(true)}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+// Owner and code must reach the repository unchanged:
+// SQL uses them to ensure a user cannot modify someone else's link.
+func TestUpdate_ForwardsOwnerAndCode(t *testing.T) {
+	svc, repo := newTestService(t)
+	repo.EXPECT().
+		UpdateLink(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, l *PatchLink) (int64, error) {
+			if l.Owner_id != owner || l.Code != "abc" {
+				t.Errorf("got owner=%v code=%q, want owner=%v code=abc", l.Owner_id, l.Code, owner)
+			}
+			return 1, nil
+		})
+
+	if _, err := svc.Update(context.Background(), &PatchLink{Code: "abc", Owner_id: owner, Monet_enabled: boolPtr(true)}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -219,7 +241,7 @@ func TestCreateLink_Success(t *testing.T) {
 	svc, repo := newTestService(t)
 	repo.EXPECT().CreateLink(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 
-	got, err := svc.CreateLink(context.Background(), &Link{Orig_url: "https://example.com"})
+	got, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -231,12 +253,34 @@ func TestCreateLink_Success(t *testing.T) {
 	}
 }
 
+func TestCreateLink_ForwardsOwnerAndFields(t *testing.T) {
+	svc, repo := newTestService(t)
+	repo.EXPECT().
+		CreateLink(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, l *Link) error {
+			if l.Owner_id != owner {
+				t.Errorf("Owner_id=%v, want %v", l.Owner_id, owner)
+			}
+			if l.Orig_url != "https://example.com" || !l.Monet_enabled {
+				t.Errorf("fields were changed on the way: %+v", l)
+			}
+			if len(l.Code) != 7 {
+				t.Errorf("code must be generated before the repository call, got %q", l.Code)
+			}
+			return nil
+		})
+
+	if _, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com", Monet_enabled: true}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 func TestCreateLink_URLValidation(t *testing.T) {
 	for _, tc := range invalidURLs {
 		t.Run(tc.name, func(t *testing.T) {
 			svc, _ := newTestService(t)
 
-			got, err := svc.CreateLink(context.Background(), &Link{Orig_url: tc.url})
+			got, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: tc.url})
 			if !errors.Is(err, ErrInvalidInput) {
 				t.Fatalf("want ErrInvalidInput, got %v", err)
 			}
@@ -253,7 +297,7 @@ func TestCreateLink_Duration(t *testing.T) {
 		before := time.Now()
 		repo.EXPECT().CreateLink(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 
-		got, err := svc.CreateLink(context.Background(), &Link{Orig_url: "https://example.com", Duration: 600})
+		got, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com", Duration: 600})
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -264,7 +308,7 @@ func TestCreateLink_Duration(t *testing.T) {
 		svc, repo := newTestService(t)
 		repo.EXPECT().CreateLink(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 
-		if _, err := svc.CreateLink(context.Background(), &Link{Orig_url: "https://example.com", Duration: liveTimeLink}); err != nil {
+		if _, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com", Duration: liveTimeLink}); err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
@@ -279,7 +323,7 @@ func TestCreateLink_Duration(t *testing.T) {
 		t.Run("rejected/"+tc.name, func(t *testing.T) {
 			svc, _ := newTestService(t)
 
-			got, err := svc.CreateLink(context.Background(), &Link{Orig_url: "https://example.com", Duration: tc.duration})
+			got, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com", Duration: tc.duration})
 			if !errors.Is(err, ErrInvalidInput) {
 				t.Fatalf("want ErrInvalidInput, got %v", err)
 			}
@@ -296,7 +340,7 @@ func TestCreateLink_RetriesOnCodeCollision(t *testing.T) {
 	repo.EXPECT().CreateLink(gomock.Any(), gomock.Any()).Return(ErrCodeTaken).Times(2)
 	repo.EXPECT().CreateLink(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 
-	got, err := svc.CreateLink(context.Background(), &Link{Orig_url: "https://example.com"})
+	got, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -309,7 +353,7 @@ func TestCreateLink_GivesUpAfter5Collisions(t *testing.T) {
 	svc, repo := newTestService(t)
 	repo.EXPECT().CreateLink(gomock.Any(), gomock.Any()).Return(ErrCodeTaken).Times(5)
 
-	got, err := svc.CreateLink(context.Background(), &Link{Orig_url: "https://example.com"})
+	got, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com"})
 	if !errors.Is(err, ErrCodeTaken) {
 		t.Fatalf("want ErrCodeTaken, got %v", err)
 	}
@@ -323,7 +367,7 @@ func TestCreateLink_OtherRepoErrorStopsImmediately(t *testing.T) {
 	boom := errors.New("db down")
 	repo.EXPECT().CreateLink(gomock.Any(), gomock.Any()).Return(boom).Times(1)
 
-	_, err := svc.CreateLink(context.Background(), &Link{Orig_url: "https://example.com"})
+	_, err := svc.CreateLink(context.Background(), &Link{Owner_id: owner, Orig_url: "https://example.com"})
 	if !errors.Is(err, boom) {
 		t.Fatalf("want %v, got %v", boom, err)
 	}
@@ -385,9 +429,17 @@ func TestDelete(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc, repo := newTestService(t)
-			repo.EXPECT().DeleteLinks(gomock.Any(), "abc").Return(tc.n, tc.err).Times(1)
+			repo.EXPECT().
+				DeleteLinks(gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, l *Link) (int64, error) {
+					if l.Code != "abc" || l.Owner_id != owner {
+						t.Errorf("got code=%q owner=%v, want code=abc owner=%v", l.Code, l.Owner_id, owner)
+					}
+					return tc.n, tc.err
+				}).
+				Times(1)
 
-			n, err := svc.Delete(context.Background(), "abc")
+			n, err := svc.Delete(context.Background(), &Link{Code: "abc", Owner_id: owner})
 			if n != tc.n {
 				t.Fatalf("n=%d, want %d", n, tc.n)
 			}
@@ -395,6 +447,22 @@ func TestDelete(t *testing.T) {
 				t.Fatalf("err=%v, want %v", err, tc.err)
 			}
 		})
+	}
+}
+
+func TestDelete_ContextHasDeadline(t *testing.T) {
+	svc, repo := newTestService(t)
+	repo.EXPECT().
+		DeleteLinks(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, _ *Link) (int64, error) {
+			if _, ok := ctx.Deadline(); !ok {
+				t.Errorf("repo must receive a context with a timeout")
+			}
+			return 1, nil
+		})
+
+	if _, err := svc.Delete(context.Background(), &Link{Code: "abc", Owner_id: owner}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }
 
